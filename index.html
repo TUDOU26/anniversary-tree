@@ -46,6 +46,8 @@ canvas{display:block}
 #ghint{margin-top:18px;font-family:var(--cn);font-size:13px;color:var(--rose);min-height:20px;opacity:0;transition:.4s}
 #ghint.on{opacity:1}
 .gbtnrow{margin-top:22px}
+#gskip{margin-left:12px}
+#gskip.hide{display:none}
 #days{font-family:var(--serif);font-size:52px;letter-spacing:.06em;color:var(--gold);margin:8px 0 2px;
   text-shadow:0 0 40px rgba(242,220,174,.3)}
 #dayslbl{font-family:var(--cn);font-size:13px;letter-spacing:.28em;color:var(--txt-dim)}
@@ -204,7 +206,7 @@ select{flex:1;padding:6px 8px;font-size:11.5px;color:var(--txt);background:#150f
   <div class="gsub">屏幕里锁着一棵树<br>钥匙是我们开始的那一天</div>
   <div class="gline"></div>
   <input id="gdate" autocomplete="off" spellcheck="false" placeholder="2025 . 01 . 01">
-  <div class="gbtnrow"><button class="btn" id="gok">打 开</button></div>
+  <div class="gbtnrow"><button class="btn" id="gok">打 开</button><button class="btn ghost" id="gskip">跳 过</button></div>
   <div id="ghint"></div>
 </div></div>
 
@@ -329,6 +331,7 @@ const DEFAULTS = {
     thumb: true, fpsCap: 'auto',
   },
   audio: { source: 'box', volume: 0.5, drive: 0.6, melody: 0 },
+  access: { skip: true },
   bgfx: { nebula: 1.0, aurora: 0.8, stars: 0.8, flow: 1.0 },
   quality: 'auto',
 };
@@ -3080,7 +3083,6 @@ function buildPanel() {
     text(b, '主标题', 'text.title', debounceTitle);
     text(b, '落款', 'text.caption', debounceTitle);
     text(b, '在一起起始日', 'text.startDate', () => { updateDays(); });
-    text(b, '解锁日期', 'text.gate', saveCfg);
     const r = el('div', 'row');
     r.appendChild(btn(b, '导出当前画面', doSave));
     r.appendChild(btn(b, '恢复默认', () => { resetCfg(); location.reload(); }, 'ghost'));
@@ -3090,6 +3092,31 @@ function buildPanel() {
     r2.appendChild(btn(b, '演示模式', () => { location.href = location.pathname + '?demo=1'; }, 'ghost'));
     b.appendChild(r2);
     b.appendChild(el('div', 'note', 'H 隐藏界面 · F 全屏 · T 聚成树 · S 散开 · D 调试数值 · 空格 切形态 · 方向键翻照片 · ESC 收起照片'));
+  });
+
+  /* --- 进入密码 --- */
+  mk('进入密码 ACCESS', false, (b) => {
+    const fc = row(b, '当前密码'); const cur = el('span', 'val', ''); fc.appendChild(cur);
+    const f1 = row(b, '新密码'); const npw = el('input'); npw.type = 'text'; npw.autocomplete = 'off'; npw.spellcheck = false; f1.appendChild(npw);
+    const f2 = row(b, '确认新密码'); const cpw = el('input'); cpw.type = 'text'; cpw.autocomplete = 'off'; cpw.spellcheck = false; f2.appendChild(cpw);
+    const paint = () => { cur.textContent = (CONFIG.text.gate || '').trim() || '（未设置）'; };
+    const r = el('div', 'row');
+    r.appendChild(btn(b, '应用新密码', () => {
+      const a = npw.value.trim(), c = cpw.value.trim();
+      if (!a) return toast('新密码不能为空');
+      if (a !== c) return toast('两次输入不一致');
+      CONFIG.text.gate = a; saveCfg(); paint(); updateDays();
+      npw.value = ''; cpw.value = '';
+      toast('进入密码已改为 ' + a, 3600);
+    }));
+    r.appendChild(btn(b, '清除密码', () => {
+      CONFIG.text.gate = ''; saveCfg(); paint(); updateDays();
+      toast('已清除密码，下次打开不再询问', 3600);
+    }, 'ghost'));
+    b.appendChild(r);
+    check(b, '开场显示「跳过」按钮', 'access.skip', applySkipBtn);
+    b.appendChild(el('div', 'note', '密码就是进来时要输的那串。纯数字（如纪念日）可输全部或后四位；带字母的密码要完全一致。关掉「跳过」后只能靠密码进；忘了密码就在网址后加 ?demo=1 直接进。'));
+    paint();
   });
 }
 function debounceTitle() { debounce('ttl', initDeco, 320); saveCfg(); }
@@ -3117,24 +3144,24 @@ function anniversaryMs() {
   return new Date(y, m - 1, d).getTime();
 }
 let fails = 0;
+/* 纯数字/日期型密码允许只输后四位；含字母的密码要求完全一致 */
+function gateMatch(input, want) {
+  const a = (input || '').trim(), b = (want || '').trim();
+  if (!b) return false;
+  if (a.toLowerCase() === b.toLowerCase()) return true;
+  if (!/^[\d.\s/-]+$/.test(b)) return false;
+  const da = a.replace(/\D/g, ''), db = b.replace(/\D/g, '');
+  return !!da && !!db && (da === db || da.slice(-4) === db.slice(-4));
+}
 function tryUnlock() {
-  const raw = ($('#gdate').value || '').replace(/\D/g, '');
-  const want = (CONFIG.text.gate || '').replace(/\D/g, '');
-  const tail = want.slice(-4);
-  if (raw && (raw === want || raw === tail || raw.slice(-4) === tail)) { $('#gate').classList.remove('on'); showIntro(); return; }
+  if (gateMatch($('#gdate').value, CONFIG.text.gate)) { $('#gate').classList.remove('on'); showIntro(); return; }
   fails++;
   const g = $('#gdate'); g.classList.remove('bad'); void g.offsetWidth; g.classList.add('bad');
-  $('#ghint').textContent = CONFIG.text.gateHint + (fails >= 2 ? '' : '（格式如 2025.01.01）');
+  const numeric = /^[\d.\s/-]+$/.test((CONFIG.text.gate || '').trim());
+  $('#ghint').textContent = CONFIG.text.gateHint + (fails >= 2 || !numeric ? '' : '（可只输后四位）');
   $('#ghint').classList.add('on');
-  if (fails >= 2) {
-    const u = $('#unlock'); u.classList.add('on');
-    u.innerHTML = '想直接看？';
-    const b = el('button', 'btn sm ghost', '由他来打开');
-    b.style.marginLeft = '8px';
-    b.onclick = showIntro;
-    u.appendChild(b);
-  }
 }
+function applySkipBtn() { $('#gskip').classList.toggle('hide', !CONFIG.access.skip); }
 function showIntro() {
   $('#gate').classList.remove('on');
   $('#intro').classList.add('on');
@@ -3147,11 +3174,12 @@ function updateDays() {
   const dayNo = Math.round((today - a) / 86400000) + 1;
   const g = (CONFIG.text.gate || '20250101').replace(/\D/g, '');
   const ty = +g.slice(0, 4), tm = +g.slice(4, 6) - 1, td = +g.slice(6, 8);
-  const left = Math.round((mid(new Date(ty, tm, td).getTime()) - today) / 86400000);
+  const isDate = g.length === 8 && ty > 1900 && tm >= 0 && tm < 12 && td >= 1 && td <= 31;
+  const left = isDate ? Math.round((mid(new Date(ty, tm, td).getTime()) - today) / 86400000) : 0;
   $('#days').textContent = dayNo.toLocaleString('en-US');
   $('#dayslbl').innerHTML = `在 一起 的 天 数 &middot; ${CONFIG.text.caption}`;
-  $('#unlock').classList.add('on');
-  $('#unlock').innerHTML = left > 0
+  $('#unlock').classList.toggle('on', isDate);
+  $('#unlock').innerHTML = !isDate ? '' : left > 0
     ? `距离 ${ty}.${String(tm + 1).padStart(2, '0')}.${String(td).padStart(2, '0')} 还有 <b>${left}</b> 天`
     : `今天是第 <b>${dayNo}</b> 天 · 纪念日快乐`;
 }
@@ -3278,6 +3306,7 @@ function stepDemo(dt) {
 function bind() {
   addEventListener('resize', () => resizeRender(), { passive: true });
   $('#gok').onclick = tryUnlock;
+  $('#gskip').onclick = () => { fails = 0; showIntro(); };
   $('#gdate').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
   $('#startbtn').onclick = async () => {
     $('#intro').classList.remove('on');
@@ -3408,14 +3437,12 @@ async function boot() {
     Audio.resume(); Audio.play();
     STATE.fade = 1; demoI = 0; demoT = 0;
   } else {
-    const gateDay = (CONFIG.text.gate || '').replace(/\D/g, '');
-    /* 20250101 是仓库自带的占位解锁日：没被改成自己的日子就视为「刚下载」，直接放进界面 */
-    if (gateDay === '20250101') {
-      showIntro();
-      toast('还没设置解锁日：右侧「解锁日期」改成你们的日子，之后打开就要输它', 7000);
-    } else {
+    applySkipBtn();
+    if ((CONFIG.text.gate || '').trim()) {
       $('#gate').classList.add('on');
       STATE.fade = 1;
+    } else {
+      showIntro();
     }
   }
   requestAnimationFrame(frame);
