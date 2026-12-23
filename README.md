@@ -7,11 +7,11 @@
 
 > A single-file Three.js particle tree that hangs *your own photos* on its branches. No build step, no npm dependencies, photos never leave the machine.
 
-![预览](docs/preview.png)
+![预览](docs/preview.jpg)
 
 ## 它能做什么
 
-- **9 种粒子形态**：圣诞树 / 爱心 / 花 / 土星 / 烟花 / 地球 / 千里江山 / 昙花 / 星环，形态之间渐变切换
+- **9 种粒子形态**：纪念树 / 爱心 / 花朵 / 土星 / 烟花 / 地球 / 千里江山 / 昙花 / 年轮，形态之间渐变切换
 - **摄像头手势**（MediaPipe Hands）：握拳聚拢、张开散成星河、捏合翻开下一张照片、五指开合触发光晕
 - **照片上树**：整批导入本地相册，缩略图拼进图集贴在枝条上；点开大图、左右翻页、随机或顺序
 - **整库打包 `.annivpack`**：一次导出全部照片，换电脑或换浏览器拖回去即恢复（本地文件，全程不上传）
@@ -19,7 +19,9 @@
 
 ## 快速开始
 
-需要一台桌面浏览器（Chrome / Edge 效果最好）和一个本地静态服务。**直接双击 `index.html` 打不开**——浏览器禁止 `file://` 加载 ES 模块。
+需要一台桌面浏览器（Chrome / Edge 效果最好）。
+
+推荐跑在一个本地静态服务上。直接双击 `index.html` 也能起树（three 已随仓库，Edge 实测可打开），但 `file://` 这个来源下照片和本机设置不保证留得住，摄像头也常被浏览器拦掉——右侧「照片库」下方会直接告诉你当前环境能不能持久化。要长期用就走下面的本地服务。
 
 ### Windows
 
@@ -41,7 +43,7 @@ python3 -m http.server 8765
 
 ## 放照片进树
 
-右侧「照片库」→ 选择文件夹，或把图片直接拖进页面。首次没有照片时会铺一层演示点，不会白屏。
+右侧「照片库」→ 选择文件夹，或把图片直接拖进页面。仓库里没有照片，首次打开会自动生成 3 张氛围占位图贴上树，保证一进来就有东西看。占位图和真实照片会混在同一个相册里，想只留自己的照片，就点「清空相册」（会连真实照片一起移出，先「导出整库」备份再做）。
 
 换到另一台电脑：旧机器点「导出整库」得到一个 `.annivpack`，新机器点「导入整库」选中它。
 想彻底免手动：把这个文件命名为 `gallery.annivpack` 放在 `index.html` 同目录，本地打开时会自动静默导入一次（只在 `localhost` / `127.0.0.1` 生效，公网部署不会触发）。
@@ -70,7 +72,7 @@ three.module.js   随仓库带的 three.js r160，断网也能起树
 server.js         零依赖本地静态服务（node server.js）
 server.ps1        没有 node / python 时的 PowerShell 兜底服务
 启动.bat          Windows 一键：选运行时 → 起服务 → 开浏览器
-docs/preview.png  本页预览图
+docs/preview.jpg  本页预览图
 ```
 
 ## 网络与离线
@@ -101,11 +103,13 @@ docs/preview.png  本页预览图
 
 | 现象 | 处理 |
 |---|---|
-| 双击 `启动.bat` 窗口一闪就没了 | 用 git 克隆时别关掉默认 `core.autocrlf` 处理：仓库已用 `.gitattributes` 把 `.bat/.ps1` 固定为 CRLF。若从 zip 解压得到 LF 版本，`node server.js` 手动起即可 |
+| 双击 `启动.bat` 窗口一闪就没了 | 仓库已用 `.gitattributes` 把 `.bat/.ps1` 固定为 CRLF，正常 `git clone` 没问题。若你是用别的工具导出、拿到的是 LF 结尾，重新克隆，或直接 `node server.js` 起服务 |
 | 端口 8765 被占用 | `set PORT=xxxx && node server.js`（`启动.bat` 里的 `PORT` 同步改掉） |
 | 页面停在 LOADING THREE.JS | 确认 `three.module.js` 和 `index.html` 在同一目录 |
 | 摄像头一直不出现 | 浏览器地址栏给摄像头权限；必须 `localhost` 或 `https`；部分笔记本摄像头被其他程序占用 |
 | 换电脑后照片没了 | 照片本来就不在 git 里，用「导出整库 / 导入整库」搬 `.annivpack` |
+| 明明导入过，重开又空了 | 浏览器把 `localhost`、`127.0.0.1`、`file://` 当成几套互不相通的存储。固定用同一个地址打开，推荐始终 `http://localhost:8765` |
+| 自己这台机器上双击打开，解锁日期对不上 | `file://` 下所有本地网页共用一份 `localStorage`，会带出你以前存过的配置。用右侧面板改回来，或清掉该来源的站点数据 |
 | 手机上没有声音 | 移动端浏览器要求先点一下页面才会播放音频 |
 
 ## 许可
