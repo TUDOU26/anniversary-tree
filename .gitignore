@@ -1,0 +1,8 @@
+photos/
+*.annivpack
+dist/
+node_modules/
+.qoder/
+*.qoder.site
+Thumbs.db
+.DS_Store
