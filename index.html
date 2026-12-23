@@ -3408,8 +3408,15 @@ async function boot() {
     Audio.resume(); Audio.play();
     STATE.fade = 1; demoI = 0; demoT = 0;
   } else {
-    $('#gate').classList.add('on');
-    STATE.fade = 1;
+    const gateDay = (CONFIG.text.gate || '').replace(/\D/g, '');
+    /* 20250101 是仓库自带的占位解锁日：没被改成自己的日子就视为「刚下载」，直接放进界面 */
+    if (gateDay === '20250101') {
+      showIntro();
+      toast('还没设置解锁日：右侧「解锁日期」改成你们的日子，之后打开就要输它', 7000);
+    } else {
+      $('#gate').classList.add('on');
+      STATE.fade = 1;
+    }
   }
   requestAnimationFrame(frame);
   if (!window.isSecureContext) toast('当前环境非安全上下文，摄像头可能被浏览器禁用；鼠标与键盘照常可用', 5200);
