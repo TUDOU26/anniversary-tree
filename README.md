@@ -6,6 +6,8 @@
 零构建、零 npm 依赖，`index.html` 就是全部；照片只写进本机浏览器，不经过任何服务器。
 
 > A single-file Three.js particle tree that hangs *your own photos* on its branches. No build step, no npm dependencies, photos never leave the machine.
+>
+> Use it as an anniversary, birthday, Christmas or proposal gift page: 9 morphing particle shapes, MediaPipe hand-gesture control, built-in music box and falling snow.
 
 ![预览](docs/preview.jpg)
 
@@ -16,6 +18,7 @@
 - **照片上树**：整批导入本地相册，缩略图拼进图集贴在枝条上；点开大图、左右翻页、随机或顺序
 - **整库打包 `.annivpack`**：一次导出全部照片，换电脑或换浏览器拖回去即恢复（本地文件，全程不上传）
 - 内置音乐盒、落雪、灯光与氛围色，右侧参数面板可调，所有改动存在本机 `localStorage`
+- **拿来当什么礼物**：纪念日 / 生日 / 圣诞 / 求婚 / 周年网页礼物，改几行文案就是你们自己的日子
 
 ## 快速开始
 
