@@ -1,7 +1,13 @@
 # 纪念日 · Anniversary Tree
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![no-build](https://img.shields.io/badge/build-none-brightgreen) ![deps](https://img.shields.io/badge/dependencies-0-blue)
+
 一个单文件的 Three.js 粒子树网页：树上挂的不是装饰球，是你自己的照片。
-零构建、零依赖，`index.html` 就是全部；照片只写进本机浏览器，不经过任何服务器。
+零构建、零 npm 依赖，`index.html` 就是全部；照片只写进本机浏览器，不经过任何服务器。
+
+> A single-file Three.js particle tree that hangs *your own photos* on its branches. No build step, no npm dependencies, photos never leave the machine.
+
+![预览](docs/preview.png)
 
 ## 它能做什么
 
@@ -11,14 +17,34 @@
 - **整库打包 `.annivpack`**：一次导出全部照片，换电脑或换浏览器拖回去即恢复（本地文件，全程不上传）
 - 内置音乐盒、落雪、灯光与氛围色，右侧参数面板可调，所有改动存在本机 `localStorage`
 
-## 怎么跑
+## 快速开始
 
-1. 双击 `启动.bat`
-   - 有 node 用 `node server.js`；没有就用 `python -m http.server`；两个都没有时自动改用 Windows 自带的 PowerShell 服务（`server.ps1`）
-2. 浏览器自己打开 <http://localhost:8765>
-3. 右侧「照片库」→ 选择文件夹，或把图片直接拖进页面
-4. 换到另一台电脑：旧机器点「导出整库」得到一个 `.annivpack`，新机器点「导入整库」选中它
-   - 想彻底免手动：把这个文件命名为 `gallery.annivpack` 放在 `index.html` 同目录，本地打开时会自动静默导入（只在 `localhost` / `127.0.0.1` 生效，公网部署不会触发）
+需要一台桌面浏览器（Chrome / Edge 效果最好）和一个本地静态服务。**直接双击 `index.html` 打不开**——浏览器禁止 `file://` 加载 ES 模块。
+
+### Windows
+
+双击 `启动.bat`。它自己找运行时：有 node 用 `node server.js`，没有用 `python -m http.server 8765`，两个都没有就用 Windows 自带的 PowerShell 服务（`server.ps1`），起好后自动打开 <http://localhost:8765>。
+
+### macOS / Linux
+
+```bash
+node server.js          # 或 npm start
+# 没有 node 就用任意静态服务器：
+python3 -m http.server 8765
+```
+
+然后打开 <http://localhost:8765>。
+
+### 已经有别的站点/服务
+
+把整个目录（含 `index.html` 和 `three.module.js`）部署上去即可，页面本身不请求任何后端接口。
+
+## 放照片进树
+
+右侧「照片库」→ 选择文件夹，或把图片直接拖进页面。首次没有照片时会铺一层演示点，不会白屏。
+
+换到另一台电脑：旧机器点「导出整库」得到一个 `.annivpack`，新机器点「导入整库」选中它。
+想彻底免手动：把这个文件命名为 `gallery.annivpack` 放在 `index.html` 同目录，本地打开时会自动静默导入一次（只在 `localhost` / `127.0.0.1` 生效，公网部署不会触发）。
 
 ## 改成你自己的
 
@@ -34,13 +60,31 @@ text: {
 },
 ```
 
-也可以打开页面后在右侧面板直接改「落款 / 在一起起始日 / 解锁日期」，改完只存在本机。
+也可以打开页面后在右侧面板直接改「落款 / 在一起起始日 / 解锁日期」，改完只存在本机浏览器，换电脑要重设。
+
+## 目录结构
+
+```
+index.html        全部逻辑（渲染、形态、手势、图库、面板）
+three.module.js   随仓库带的 three.js r160，断网也能起树
+server.js         零依赖本地静态服务（node server.js）
+server.ps1        没有 node / python 时的 PowerShell 兜底服务
+启动.bat          Windows 一键：选运行时 → 起服务 → 开浏览器
+docs/preview.png  本页预览图
+```
+
+## 网络与离线
+
+- **three.js**：已随仓库放在同目录，页面优先读本地文件，读不到才回退 5 条 CDN。所以断网时树照样出来。
+- **摄像头手势**：MediaPipe 的 wasm 与模型（约十几 MB）不适合塞进仓库，仍走 CDN。加载失败时页面会提示「手势模型加载失败（网络受限），鼠标键盘仍可用」，其余功能不受影响。
+- **音乐**：默认用浏览器合成的音序，不下载音频文件。
 
 ## 隐私
 
 - 照片只存在浏览器 IndexedDB（库名 `anniv-tree`），不上传服务器、不进 git
 - `.gitignore` 已排除 `photos/`、`*.annivpack`、`dist/`
-- 摄像头画面只做本地手势识别，不录制、不上传
+- 摄像头画面只做本地手势识别，不录制、不上传；浏览器会先弹权限确认，不给权限就退回鼠标操作
+- 手势与摄像头要求安全上下文：`localhost` / `127.0.0.1` / `https://` 才可用
 
 ## `.annivpack` 格式
 
@@ -53,7 +97,17 @@ text: {
 
 `f` / `t` 是该张原图与缩略图的字节数，按 `items` 顺序在文件里连续排列。
 
-## 运行时依赖
+## 常见问题
 
-three.js r160 与 MediaPipe Hands 从 CDN 动态加载（内置多条 CDN 回退）。
-把 `three.module.js` 放到 `index.html` 同目录即可离线打开。
+| 现象 | 处理 |
+|---|---|
+| 双击 `启动.bat` 窗口一闪就没了 | 用 git 克隆时别关掉默认 `core.autocrlf` 处理：仓库已用 `.gitattributes` 把 `.bat/.ps1` 固定为 CRLF。若从 zip 解压得到 LF 版本，`node server.js` 手动起即可 |
+| 端口 8765 被占用 | `set PORT=xxxx && node server.js`（`启动.bat` 里的 `PORT` 同步改掉） |
+| 页面停在 LOADING THREE.JS | 确认 `three.module.js` 和 `index.html` 在同一目录 |
+| 摄像头一直不出现 | 浏览器地址栏给摄像头权限；必须 `localhost` 或 `https`；部分笔记本摄像头被其他程序占用 |
+| 换电脑后照片没了 | 照片本来就不在 git 里，用「导出整库 / 导入整库」搬 `.annivpack` |
+| 手机上没有声音 | 移动端浏览器要求先点一下页面才会播放音频 |
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。随仓库的 `three.module.js` 为 three.js r160（MIT，© 2010-2023 three.js authors）；MediaPipe Tasks 由 Google 提供（Apache-2.0），本仓库不打包其二进制。

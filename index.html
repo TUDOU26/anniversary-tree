@@ -404,7 +404,9 @@ const PhotoDB = (() => {
   };
 })();
 /* ============================ B. three 加载 / 渲染器 / 自写后期 / 相机 ============================ */
+/* 先读本仓库自带的 three.module.js，读不到再走 CDN，所以断网也能起树 */
 const CDN = [
+  './three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
   'https://unpkg.com/three@0.160.0/build/three.module.js',
   'https://esm.sh/three@0.160.0',
@@ -3376,7 +3378,7 @@ async function boot() {
   $('#ltext').textContent = 'LOADING THREE.JS';
   const ok = await loadThree();
   if (!ok) {
-    fail('three.js 从 5 条 CDN 线路均加载失败。<br>请确认这台电脑可以访问外网，或把 three.module.js 放到本文件同目录。');
+    fail('three.js 未能加载（同目录的 three.module.js 缺失，5 条 CDN 也都没连上）。<br>请确认本目录里有 three.module.js，或让这台电脑能访问外网。');
     return;
   }
   $('#ltext').textContent = 'BUILDING SCENE';

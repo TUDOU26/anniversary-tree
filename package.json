@@ -1,0 +1,26 @@
+{
+  "name": "anniversary-tree",
+  "version": "1.0.0",
+  "description": "单文件 Three.js 粒子纪念树：照片上树、摄像头手势、整库本地打包，零构建零依赖",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TUDOU26/anniversary-tree.git"
+  },
+  "keywords": [
+    "three.js",
+    "particles",
+    "webgl",
+    "canvas",
+    "anniversary",
+    "photo-gallery",
+    "mediapipe",
+    "no-build"
+  ],
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}
